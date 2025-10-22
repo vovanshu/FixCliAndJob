@@ -32,30 +32,38 @@ class PerformJobs
     {
 
         $result = '';
-        $limit = $this->getConf('CRON_Jobs_limit');
-        $time_limit = $this->getConf('time_limit');
-        $need_status = Job::STATUS_STARTING;
-        $been_status = Job::STATUS_IN_PROGRESS;
-        $db = $this->getConnection()->executeQuery("SELECT * FROM `job` WHERE `status` = '{$need_status}' LIMIT $limit;");
-        if(!empty($db)){
-            $r = $db->fetchAll();
-            if(!empty($r)){
-                ignore_user_abort(true);
-                if(!set_time_limit($time_limit)){
-                    $this->getLogger()->err('Set time limit fail!');
+        $module = $this->getServiceLocator()->get('Omeka\ModuleManager')->getModule('FixCliAndJob');
+        if(!empty($module) && $module->getState() == 'active'){
+            $limit = $this->getConf('CRON_Jobs_limit');
+            $time_limit = $this->getConf('time_limit');
+            $need_status = Job::STATUS_STARTING;
+            $been_status = Job::STATUS_IN_PROGRESS;
+            if(!empty($limit)){
+                $db = $this->getConnection()->executeQuery("SELECT * FROM `job` WHERE `status` = '{$need_status}' LIMIT $limit;");
+                if(!empty($db)){
+                    $r = $db->fetchAll();
+                    if(!empty($r)){
+                        ignore_user_abort(true);
+                        if(!set_time_limit($time_limit)){
+                            $this->getLogger()->err('Set time limit fail!');
+                        }
+                        $ids = [];
+                        foreach($r as $a){
+                            $ids[] = $a['id'];
+                        }
+                        if(!empty($ids)){
+                            $Ids = join('\', \'', $ids);
+                            $this->getConnection()->executeQuery("UPDATE `job` SET `status` = '{$been_status}' WHERE `id` IN ('{$Ids}');");
+                        }
+                        foreach($r as $a){
+                            $result .= $this->executeJob($a['id']);
+                            $result .= "\n";
+                        }
+                    }
                 }
-                $ids = [];
-                foreach($r as $a){
-                    $ids[] = $a['id'];
-                }
-                if(!empty($ids)){
-                    $Ids = join('\', \'', $ids);
-                    $this->getConnection()->executeQuery("UPDATE `job` SET `status` = '{$been_status}' WHERE `id` IN ('{$Ids}');");
-                }
-                foreach($r as $a){
-                    $result .= $this->executeJob($a['id']);
-                    $result .= "\n";
-                }
+            }else{
+                $result = 'PerformJobs executing disabled!';
+                $this->getLogger()->notice($result);
             }
         }
         echo $result;
