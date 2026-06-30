@@ -2,26 +2,19 @@
 
 namespace FixCliAndJob;
 
-if (!class_exists(\Common\TraitModule::class)) {
-    require_once dirname(__DIR__) . '/Common/TraitModule.php';
-}
-
-if (!class_exists(\FixCliAndJob\Common::class)) {
-    require_once __DIR__ . '/Common.php';
-}
+require_once __DIR__ . '/src/TraitGeneral.php';
+require_once __DIR__ . '/src/TraitModule.php';
 
 use Laminas\Mvc\MvcEvent;
 use Omeka\Module\AbstractModule;
-use Common\TraitModule;
-use FixCliAndJob\Common;
+use AdminAddon\TraitGeneral;
+use AdminAddon\TraitModule;
 
 class Module extends AbstractModule
 {
 
+    use TraitGeneral;
     use TraitModule;
-    use Common;
-
-    const NAMESPACE = __NAMESPACE__;
 
     public function onBootstrap(MvcEvent $event): void
     {
